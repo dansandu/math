@@ -7,6 +7,7 @@ using dansandu::math::matrix::ConstantMatrixView;
 using dansandu::math::matrix::dynamic;
 using dansandu::math::matrix::Matrix;
 using dansandu::math::matrix::Slicer;
+using dansandu::radiance::Tolerance;
 
 TEST_CLASS(MatrixComparisonTest)
 {
@@ -87,6 +88,19 @@ public:
         REQUIRE(!(a > b));
 
         REQUIRE(!(a < a));
+
+        REQUIRE(!(a > a));
+    }
+
+    TEST_METHOD(strict_order_requires_all_elements_to_be_ordered)
+    {
+        const auto a = Matrix<int>{{1, 2, 3}};
+
+        const auto b = Matrix<int>{{1, 6, 7}};
+
+        REQUIRE(!(a < b));
+
+        REQUIRE(!(b > a));
     }
 
     TEST_METHOD(non_strict_order)
@@ -97,11 +111,39 @@ public:
 
         REQUIRE(a <= b);
 
+        REQUIRE(!(b <= a));
+
         REQUIRE(b >= a);
+
+        REQUIRE(!(a >= b));
 
         REQUIRE(a <= a);
 
         REQUIRE(a >= a);
+    }
+
+    TEST_METHOD(non_strict_order_requires_all_elements_to_be_ordered)
+    {
+        const auto a = Matrix<int>{{1, 2, 3}};
+
+        const auto b = Matrix<int>{{0, 0, 5}};
+
+        REQUIRE(!(a <= b));
+
+        REQUIRE(!(a >= b));
+
+        REQUIRE(!(b <= a));
+
+        REQUIRE(!(b >= a));
+    }
+
+    TEST_METHOD(tolerance_requires_all_elements_to_be_close)
+    {
+        const auto matrix = Matrix<double>{{{1.0, 2.0}, {3.0, 4.0}}};
+
+        REQUIRE(matrix == Tolerance(Matrix<double>{{{1.0, 2.0}, {3.0, 4.0000001}}}));
+
+        REQUIRE(!(matrix == Tolerance(Matrix<double>{{{1.0, 2.0}, {3.0, 4.1}}})));
     }
 
     TEST_METHOD(order_with_mismatched_dimensions_throws)

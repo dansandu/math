@@ -695,10 +695,12 @@ bool operator!=(const MatrixImplementation<T, M, N, S>& a, const MatrixImplement
     return !(a == b);
 }
 
+// Matrices are ordered element-wise: a relation holds only if it holds for every pair of corresponding elements. The
+// order is partial, so !(a < b) doesn't imply a >= b. For example, neither [1, 3] <= [2, 2] nor [1, 3] >= [2, 2] holds.
 template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
-         DataStorageStrategy SS>
-    requires(dimensionsMatch(M, N, MM, NN))
-bool operator<(const MatrixImplementation<T, M, N, S>& left, const MatrixImplementation<T, MM, NN, SS>& right)
+         DataStorageStrategy SS, typename Relation>
+bool allElementsSatisfy(const MatrixImplementation<T, M, N, S>& left, const MatrixImplementation<T, MM, NN, SS>& right,
+                        Relation relation)
 {
     if constexpr (isDynamicMatrix(M, N) || isDynamicMatrix(MM, NN))
     {
@@ -708,7 +710,15 @@ bool operator<(const MatrixImplementation<T, M, N, S>& left, const MatrixImpleme
                   right.rowCount(), "x", right.columnCount(), " -- matrix dimensions do not match");
         }
     }
-    return std::equal(left.cbegin(), left.cend(), right.cbegin(), [](const auto& a, const auto& b) { return a < b; });
+    return std::equal(left.cbegin(), left.cend(), right.cbegin(), relation);
+}
+
+template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
+         DataStorageStrategy SS>
+    requires(dimensionsMatch(M, N, MM, NN))
+bool operator<(const MatrixImplementation<T, M, N, S>& left, const MatrixImplementation<T, MM, NN, SS>& right)
+{
+    return allElementsSatisfy(left, right, [](const auto& a, const auto& b) { return a < b; });
 }
 
 template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
@@ -716,7 +726,7 @@ template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type 
     requires(dimensionsMatch(M, N, MM, NN))
 bool operator>(const MatrixImplementation<T, M, N, S>& left, const MatrixImplementation<T, MM, NN, SS>& right)
 {
-    return right < left;
+    return allElementsSatisfy(left, right, [](const auto& a, const auto& b) { return a > b; });
 }
 
 template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
@@ -724,7 +734,7 @@ template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type 
     requires(dimensionsMatch(M, N, MM, NN))
 bool operator<=(const MatrixImplementation<T, M, N, S>& left, const MatrixImplementation<T, MM, NN, SS>& right)
 {
-    return !(right < left);
+    return allElementsSatisfy(left, right, [](const auto& a, const auto& b) { return a <= b; });
 }
 
 template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
@@ -732,7 +742,7 @@ template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type 
     requires(dimensionsMatch(M, N, MM, NN))
 bool operator>=(const MatrixImplementation<T, M, N, S>& left, const MatrixImplementation<T, MM, NN, SS>& right)
 {
-    return !(left < right);
+    return allElementsSatisfy(left, right, [](const auto& a, const auto& b) { return a >= b; });
 }
 
 template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
@@ -971,7 +981,7 @@ auto crossProduct(const MatrixImplementation<T, M, N, S>& a, const MatrixImpleme
 {
     if constexpr (isDynamicMatrix(M, N) || isDynamicMatrix(MM, NN))
     {
-        if (!vectorsOfEqualLength(a, b) && a.length() == 3)
+        if (!(vectorsOfEqualLength(a, b) && a.length() == 3))
         {
             THROW(std::logic_error, "cannot get the cross product of matrices ", a.rowCount(), "x", a.columnCount(),
                   " and ", b.rowCount(), "x", b.columnCount());

@@ -45,7 +45,7 @@ public:
 
         REQUIRE(labels == std::vector<int>{{2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0}});
 
-        requireClose(centroids, Matrix<double>{{{54.0 / 7.0, -12.5 / 7.0}, {-7.0, -7.5}, {-5.8, 4.0}}});
+        REQUIRE(centroids == Tolerance(Matrix<double>{{{54.0 / 7.0, -12.5 / 7.0}, {-7.0, -7.5}, {-5.8, 4.0}}}));
     }
 
     TEST_METHOD(k_means_with_single_precision)
@@ -58,7 +58,13 @@ public:
 
         REQUIRE(labels == std::vector<int>{{0, 0, 1, 1}});
 
-        requireClose(centroids, Matrix<float>{{{0.5f, 0.0f}, {10.5f, 10.0f}}});
+        REQUIRE(centroids(0, 0) == Tolerance(0.5f));
+
+        REQUIRE(centroids(0, 1) == Tolerance(0.0f));
+
+        REQUIRE(centroids(1, 0) == Tolerance(10.5f));
+
+        REQUIRE(centroids(1, 1) == Tolerance(10.0f));
     }
 
     TEST_METHOD(k_means_without_centroids_throws)
@@ -77,22 +83,5 @@ public:
         auto centroids = Matrix<double>{{{1.0, 2.0, 3.0}}};
 
         REQUIRE_THROW(std::invalid_argument, kMeans(samples, centroids, 1));
-    }
-
-private:
-    template<typename T>
-    void requireClose(const Matrix<T>& actual, const Matrix<T>& expected)
-    {
-        REQUIRE(actual.rowCount() == expected.rowCount());
-
-        REQUIRE(actual.columnCount() == expected.columnCount());
-
-        for (auto row = 0; row < expected.rowCount(); ++row)
-        {
-            for (auto column = 0; column < expected.columnCount(); ++column)
-            {
-                REQUIRE(actual(row, column) == Tolerance(expected(row, column)));
-            }
-        }
     }
 };

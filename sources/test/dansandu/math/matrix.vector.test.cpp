@@ -181,4 +181,19 @@ public:
 
         REQUIRE_THROW(std::logic_error, crossProduct(b, c));
     }
+
+    TEST_METHOD(cross_product_of_vectors_with_equal_length_other_than_three_throws)
+    {
+        const auto a = Matrix<int>{{1, 2}};
+
+        const auto b = Matrix<int>{{3, 4}};
+
+        REQUIRE_THROW(std::logic_error, crossProduct(a, b));
+
+        const auto c = Matrix<int, 1, dynamic>{{1, 2, 3, 4}};
+
+        const auto d = Matrix<int, dynamic, 1>{{5, 6, 7, 8}};
+
+        REQUIRE_THROW(std::logic_error, crossProduct(c, d));
+    }
 };

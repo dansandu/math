@@ -31,11 +31,15 @@ public:
 
         REQUIRE(std::is_nothrow_move_assignable_v<Matrix<int, 3, 4>>);
 
+        auto assigned = Matrix<int, 3, 4>{{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}};
+
         auto assignee = Matrix<int, 3, 4>{};
 
-        assignee = Matrix<int, 3, 4>{{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}};
+        assignee = std::move(assigned);
 
         REQUIRE(assignee == Matrix<int, 3, 4>{{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}});
+
+        REQUIRE(assigned == Matrix<int, 3, 4>{});
     }
 
     TEST_METHOD(dynamic_container_copy_assignment_resizes_the_assignee)
