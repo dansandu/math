@@ -5,9 +5,8 @@
 #include "dansandu/math/common.hpp"
 #include "dansandu/math/internal/matrix/common.hpp"
 #include "dansandu/math/internal/matrix/dimensionality_storage.hpp"
+#include "dansandu/math/internal/matrix/reference_tracker.hpp"
 
-#include <cassert>
-#include <stacktrace>
 #include <vector>
 
 namespace dansandu::math::matrix
@@ -20,7 +19,7 @@ public:
     using iterator = typename std::vector<T>::iterator;
     using const_iterator = typename std::vector<T>::const_iterator;
 
-    DataStorage() : referenceCount_{0}
+    DataStorage()
     {
         if constexpr (M != dynamic && N != dynamic && M != 0 && N != 0)
         {
@@ -30,7 +29,7 @@ public:
 
     template<size_type L>
         requires(isVectorOfLength(M, N, L))
-    explicit DataStorage(const T (&array)[L]) : data_{array, array + L}, referenceCount_{0}
+    explicit DataStorage(const T (&array)[L]) : data_{array, array + L}
     {
         if constexpr (N == L)
         {
@@ -53,7 +52,7 @@ public:
 
     template<size_type MM, size_type NN>
         requires(dimensionsMatch(M, N, MM, NN))
-    explicit DataStorage(const T (&array)[MM][NN]) : DimensionalityStorage<T, M, N>{MM, NN}, referenceCount_{0}
+    explicit DataStorage(const T (&array)[MM][NN]) : DimensionalityStorage<T, M, N>{MM, NN}
     {
         data_.reserve(MM * NN);
         for (auto row = 0; row < MM; ++row)
@@ -65,8 +64,7 @@ public:
         }
     }
 
-    DataStorage(size_type rows, size_type columns, const T& fillValue)
-        : DimensionalityStorage<T, M, N>{rows, columns}, referenceCount_{0}
+    DataStorage(size_type rows, size_type columns, const T& fillValue) : DimensionalityStorage<T, M, N>{rows, columns}
     {
         if (rows < 0 || columns < 0 || (M != dynamic && M != rows) || (N != dynamic && N != columns))
         {
@@ -78,7 +76,7 @@ public:
 
     template<typename IteratorBegin, typename IteratorEnd>
     DataStorage(size_type rows, size_type columns, IteratorBegin sourceBegin, IteratorEnd sourceEnd)
-        : DimensionalityStorage<T, M, N>{rows, columns}, referenceCount_{0}
+        : DimensionalityStorage<T, M, N>{rows, columns}
     {
         if (rows < 0 || columns < 0 || (M != dynamic && M != rows) || (N != dynamic && N != columns))
         {
@@ -102,7 +100,7 @@ public:
     }
 
     DataStorage(size_type rows, size_type columns, std::vector<T>&& buffer)
-        : DimensionalityStorage<T, M, N>{rows, columns}, data_{std::move(buffer)}, referenceCount_{0}
+        : DimensionalityStorage<T, M, N>{rows, columns}, data_{std::move(buffer)}
     {
         if (rows < 0 || columns < 0 || (M != dynamic && M != rows) || (N != dynamic && N != columns))
         {
@@ -117,47 +115,47 @@ public:
         }
     }
 
-    DataStorage(const DataStorage& other)
-        : DimensionalityStorage<T, M, N>{other}, data_{other.data_}, referenceCount_{0}
+    DataStorage(const DataStorage& other) : DimensionalityStorage<T, M, N>{other}, data_{other.data_}
     {
     }
 
-    DataStorage(DataStorage&& other) noexcept
-        : DimensionalityStorage<T, M, N>{other}, data_{std::move(other.data_)}, referenceCount_{other.referenceCount_}
+    // Views referencing the other matrix are invalidated, because they keep tracking the other matrix which no longer
+    // owns the data.
+    DataStorage(DataStorage&& other) noexcept : DimensionalityStorage<T, M, N>{other}, data_{std::move(other.data_)}
     {
         other.DimensionalityStorage<T, M, N>::setRowCount(0);
         other.DimensionalityStorage<T, M, N>::setColumnCount(0);
 
-        other.referenceCount_ = 0;
+        ++other.referenceTracker_.generation;
     }
 
     ~DataStorage() noexcept
     {
-        assert(referenceCount_ == 0 && "No matrix views should reference this matrix container after its life span");
+        checkNoViewsReference(referenceTracker_);
     }
 
+    // Views referencing this matrix are invalidated because the data address and dimensions might change. The
+    // reference count is unchanged because the invalidated views are still alive and will decrement it on destruction.
     DataStorage& operator=(const DataStorage& other)
     {
         if (this != &other)
         {
-            assert(referenceCount_ == 0 &&
-                   "No matrix views should reference this matrix container before assigning to it");
-
             DimensionalityStorage<T, M, N>::operator=(other);
 
             data_ = other.data_;
+
+            ++referenceTracker_.generation;
         }
 
         return *this;
     }
 
+    // Views referencing either matrix are invalidated. The reference counts are not exchanged because each view keeps
+    // tracking the matrix it was created from.
     DataStorage& operator=(DataStorage&& other) noexcept
     {
         if (this != &other)
         {
-            assert(referenceCount_ == 0 &&
-                   "No matrix views should reference this matrix container before assigning to it");
-
             DimensionalityStorage<T, M, N>::operator=(other);
 
             other.DimensionalityStorage<T, M, N>::setRowCount(0);
@@ -165,12 +163,8 @@ public:
 
             data_ = std::move(other.data_);
 
-            // Matrix views referencing the other matrix are still valid because the implicit this object is the new
-            // owner of the data. The dimensions and data address of the other matrix haven't changed.
-
-            referenceCount_ = other.referenceCount_;
-
-            other.referenceCount_ = 0;
+            ++referenceTracker_.generation;
+            ++other.referenceTracker_.generation;
         }
 
         return *this;
@@ -256,9 +250,9 @@ public:
         return data_.data();
     }
 
-    auto referenceCount() const
+    auto referenceTracker() const
     {
-        return &referenceCount_;
+        return &referenceTracker_;
     }
 
 private:
@@ -273,7 +267,7 @@ private:
     }
 
     std::vector<T> data_;
-    mutable int referenceCount_;
+    mutable ReferenceTracker referenceTracker_;
 };
 
 }

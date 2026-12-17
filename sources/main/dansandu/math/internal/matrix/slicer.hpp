@@ -25,7 +25,7 @@ public:
                 matrix.sourceRowCount(),
                 matrix.sourceColumnCount(),
                 viewBegin,
-                matrix.referenceCount()};
+                matrix.referenceTracker()};
     }
 
     template<typename T, size_type M, size_type N, DataStorageStrategy S, typename... A>
@@ -42,7 +42,7 @@ public:
                 matrix.sourceRowCount(),
                 matrix.sourceColumnCount(),
                 viewBegin,
-                matrix.referenceCount()};
+                matrix.referenceTracker()};
     }
 
 private:
