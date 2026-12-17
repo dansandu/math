@@ -9,83 +9,89 @@ using dansandu::math::matrix::Matrix;
 using dansandu::math::matrix::MatrixView;
 using dansandu::math::matrix::sliceRow;
 
-TEST_CASE("matrix.reference_count")
+TEST_CLASS(MatrixReferenceCountTest)
 {
-    SECTION("view parameter outlives assignment to its matrix")
+public:
+    TEST_METHOD(view_parameter_outlives_assignment_to_its_matrix)
     {
         const auto transform = [](const ConstantMatrixView<int> matrix) { return matrix * 2; };
 
-        const auto expected = Matrix<int>{{{2, 4, 6}, {8, 10, 12}}};
+        matrix_ = transform(matrix_);
 
-        auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
-
-        matrix = transform(matrix);
-
-        REQUIRE(matrix == expected);
+        REQUIRE(matrix_ == Matrix<int>{{{2, 4, 6}, {8, 10, 12}}});
     }
 
-    SECTION("view is valid before assignment")
+    TEST_METHOD(view_is_invalidated_by_copy_assignment)
     {
-        auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
-
-        const auto view = sliceRow(matrix, 1);
-
-        REQUIRE(view == Matrix<int>{{{4, 5, 6}}});
-    }
-
-    SECTION("view is invalidated by copy assignment")
-    {
-        auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
         const auto other = Matrix<int>{{{7, 8}}};
 
-        const auto view = ConstantMatrixView<int>{matrix};
+        const auto view = ConstantMatrixView<int>{matrix_};
 
-        matrix = other;
+        matrix_ = other;
 
         REQUIRE_THROW(std::logic_error, view(0, 0));
+
         REQUIRE_THROW(std::logic_error, view.cbegin());
+
         REQUIRE_THROW(std::logic_error, view.data());
     }
 
-    SECTION("view is invalidated by move assignment")
+    TEST_METHOD(view_is_invalidated_by_move_assignment)
     {
-        auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
+        const auto view = MatrixView<int>{matrix_};
 
-        const auto view = MatrixView<int>{matrix};
-
-        matrix = Matrix<int>{{{7, 8}}};
+        matrix_ = Matrix<int>{{{7, 8}}};
 
         REQUIRE_THROW(std::logic_error, view(0, 0));
+
         REQUIRE_THROW(std::logic_error, view.begin());
+
         REQUIRE_THROW(std::logic_error, view.data());
     }
 
-    SECTION("view of moved from matrix is invalidated")
+    TEST_METHOD(view_of_moved_from_matrix_is_invalidated)
     {
-        auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
+        const auto view = ConstantMatrixView<int>{matrix_};
 
-        const auto view = ConstantMatrixView<int>{matrix};
-
-        const auto other = Matrix<int>{std::move(matrix)};
+        const auto other = Matrix<int>{std::move(matrix_)};
 
         REQUIRE_THROW(std::logic_error, view(0, 0));
     }
 
-    SECTION("copy of invalidated view is invalid")
+    TEST_METHOD(view_of_move_assigned_from_matrix_is_invalidated)
     {
-        auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
+        auto assignee = Matrix<int>{};
 
-        const auto view = ConstantMatrixView<int>{matrix};
+        const auto view = sliceRow(matrix_, 0);
 
-        matrix = Matrix<int>{{{7, 8}}};
+        assignee = std::move(matrix_);
+
+        REQUIRE_THROW(std::logic_error, view.x());
+    }
+
+    TEST_METHOD(copy_of_invalidated_view_is_invalid)
+    {
+        const auto view = ConstantMatrixView<int>{matrix_};
+
+        matrix_ = Matrix<int>{{{7, 8}}};
 
         const auto copy = view;
 
         REQUIRE_THROW(std::logic_error, copy(0, 0));
+
         REQUIRE_THROW(std::logic_error, sliceRow(view, 0));
     }
 
-    SECTION("view of static matrix stays valid after assignment")
+    TEST_METHOD(view_created_after_assignment_is_valid)
+    {
+        matrix_ = Matrix<int>{{{7, 8}}};
+
+        const auto view = ConstantMatrixView<int>{matrix_};
+
+        REQUIRE(view == Matrix<int>{{{7, 8}}});
+    }
+
+    TEST_METHOD(view_of_static_stack_matrix_stays_valid_after_assignment)
     {
         auto matrix = Matrix<int, 2, 3>{{{1, 2, 3}, {4, 5, 6}}};
 
@@ -93,6 +99,9 @@ TEST_CASE("matrix.reference_count")
 
         matrix = Matrix<int, 2, 3>{{{7, 8, 9}, {10, 11, 12}}};
 
-        REQUIRE(view == Matrix<int, 1, 3>{{{10, 11, 12}}});
+        REQUIRE(view == (Matrix<int, 1, 3>{{{10, 11, 12}}}));
     }
-}
+
+private:
+    Matrix<int> matrix_ = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
+};

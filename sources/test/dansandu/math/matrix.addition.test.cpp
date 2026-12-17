@@ -3,115 +3,154 @@
 
 #include <stdexcept>
 
+using dansandu::math::matrix::ConstantMatrixView;
 using dansandu::math::matrix::dynamic;
 using dansandu::math::matrix::Matrix;
 using dansandu::math::matrix::MatrixView;
+using dansandu::math::matrix::Slicer;
 
-TEST_CASE("matrix.addition")
+TEST_CLASS(MatrixAdditionTest)
 {
-    SECTION("static with static")
+public:
+    TEST_METHOD(static_with_static)
     {
-        SECTION("dimensions match")
-        {
-            auto a = Matrix<int, 2, 2>{{{-59, 35}, {3, 0}}};
+        const auto a = Matrix<int, 2, 2>{{{-59, 35}, {3, 0}}};
 
-            const auto b = Matrix<int, 2, 2>{{{9, 34}, {29, 2}}};
+        const auto b = Matrix<int, 2, 2>{{{9, 34}, {29, 2}}};
 
-            const auto expected = Matrix<int, 2, 2>{{{-50, 69}, {32, 2}}};
-
-            REQUIRE(a + b == expected);
-
-            SECTION("view")
-            {
-                const auto av = MatrixView<int, 2, 2>{a};
-
-                av += b;
-
-                REQUIRE(av == a);
-
-                REQUIRE(av == expected);
-            }
-        }
+        REQUIRE(a + b == (Matrix<int, 2, 2>{{{-50, 69}, {32, 2}}}));
     }
 
-    SECTION("static with dynamic")
+    TEST_METHOD(static_with_dynamic)
     {
-        SECTION("dimensions match")
-        {
-            const auto a = Matrix<int, 3, 1>{{10, 15, 20}};
+        const auto a = Matrix<int, 3, 1>{{10, 15, 20}};
 
-            const auto b = Matrix<int>{{120, 105, 130}};
+        const auto b = Matrix<int>{{120, 105, 130}};
 
-            const auto expected = Matrix<int, 3, 1>{{130, 120, 150}};
-
-            REQUIRE(a + b == expected);
-        }
-
-        SECTION("dimensions mismatch")
-        {
-            const auto a = Matrix<int, 3, 1>{{10, 15, 20}};
-            const auto b = Matrix<int>{{120, 105}};
-
-            REQUIRE_THROW(std::logic_error, a + b);
-        }
+        REQUIRE(a + b == (Matrix<int, 3, 1>{{130, 120, 150}}));
     }
 
-    SECTION("mixed static with dynamic")
+    TEST_METHOD(static_with_dynamic_dimension_mismatch_throws)
     {
-        SECTION("dimensions match")
-        {
-            const auto a = Matrix<int, 1, dynamic>{{3, 5, 7}};
+        const auto a = Matrix<int, 3, 1>{{10, 15, 20}};
 
-            const auto b = Matrix<int, dynamic, 3>{{10, 100, 1000}};
+        const auto b = Matrix<int>{{120, 105}};
 
-            const auto expected = Matrix<int, 1, dynamic>{{13, 105, 1007}};
-
-            REQUIRE(a + b == expected);
-        }
-
-        SECTION("dimensions mismatch")
-        {
-            const auto a = Matrix<int, 1, dynamic>{{3, 5}};
-
-            const auto b = Matrix<int, dynamic, 3>{{10, 100, 1000}};
-
-            REQUIRE_THROW(std::logic_error, a + b);
-        }
+        REQUIRE_THROW(std::logic_error, a + b);
     }
 
-    SECTION("dynamic with dynamic")
+    TEST_METHOD(mixed_static_with_dynamic)
     {
-        SECTION("dimensions match")
-        {
-            const auto a = Matrix<int>{{1, 2}};
+        const auto a = Matrix<int, 1, dynamic>{{3, 5, 7}};
 
-            const auto b = Matrix<int>{{30, 40}};
+        const auto b = Matrix<int, dynamic, 3>{{10, 100, 1000}};
 
-            const auto expected = Matrix<int>{{31, 42}};
-
-            REQUIRE(a + b == expected);
-        }
-
-        SECTION("dimensions mismatch")
-        {
-            const auto a = Matrix<int>{{1, 2}};
-
-            const auto b = Matrix<int>{{30, 40, 50}};
-
-            REQUIRE_THROW(std::logic_error, a + b);
-        }
+        REQUIRE(a + b == (Matrix<int, 1, dynamic>{{13, 105, 1007}}));
     }
 
-    SECTION("matrix with scalar")
+    TEST_METHOD(mixed_static_with_dynamic_dimension_mismatch_throws)
+    {
+        const auto a = Matrix<int, 1, dynamic>{{3, 5}};
+
+        const auto b = Matrix<int, dynamic, 3>{{10, 100, 1000}};
+
+        REQUIRE_THROW(std::logic_error, a + b);
+    }
+
+    TEST_METHOD(dynamic_with_dynamic)
+    {
+        const auto a = Matrix<int>{{{1, 2}, {3, 4}}};
+
+        const auto b = Matrix<int>{{{30, 40}, {50, 60}}};
+
+        REQUIRE(a + b == Matrix<int>{{{31, 42}, {53, 64}}});
+    }
+
+    TEST_METHOD(dynamic_with_dynamic_dimension_mismatch_throws)
+    {
+        const auto a = Matrix<int>{{1, 2}};
+
+        const auto b = Matrix<int>{{30, 40, 50}};
+
+        REQUIRE_THROW(std::logic_error, a + b);
+    }
+
+    TEST_METHOD(view_with_view)
     {
         const auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
 
-        const auto scalar = 10;
+        const auto top = Slicer<0, 0, 1, 3>::slice(matrix);
+
+        const auto bottom = Slicer<1, 0, 1, 3>::slice(matrix);
+
+        REQUIRE(top + bottom == (Matrix<int, 1, 3>{{5, 7, 9}}));
+
+        REQUIRE(matrix == Matrix<int>{{{1, 2, 3}, {4, 5, 6}}});
+    }
+
+    TEST_METHOD(matrix_with_scalar)
+    {
+        const auto matrix = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};
 
         const auto expected = Matrix<int>{{{11, 12, 13}, {14, 15, 16}}};
 
-        REQUIRE(matrix + scalar == expected);
+        REQUIRE(matrix + 10 == expected);
 
-        REQUIRE(scalar + matrix == expected);
+        REQUIRE(10 + matrix == expected);
+
+        REQUIRE(ConstantMatrixView<int>{matrix} + 10 == expected);
     }
-}
+
+    TEST_METHOD(compound_addition_of_container)
+    {
+        auto a = Matrix<int>{{{1, 2}, {3, 4}}};
+
+        a += Matrix<int, 2, 2>{{{10, 20}, {30, 40}}};
+
+        REQUIRE(a == Matrix<int>{{{11, 22}, {33, 44}}});
+    }
+
+    TEST_METHOD(compound_addition_of_container_dimension_mismatch_throws)
+    {
+        auto a = Matrix<int>{{{1, 2}, {3, 4}}};
+
+        REQUIRE_THROW(std::logic_error, (a += Matrix<int>{{10, 20}}));
+
+        REQUIRE(a == Matrix<int>{{{1, 2}, {3, 4}}});
+    }
+
+    TEST_METHOD(compound_addition_of_view)
+    {
+        auto matrix = Matrix<int, 2, 2>{{{-59, 35}, {3, 0}}};
+
+        const auto view = MatrixView<int, 2, 2>{matrix};
+
+        view += Matrix<int, 2, 2>{{{9, 34}, {29, 2}}};
+
+        REQUIRE(matrix == (Matrix<int, 2, 2>{{{-50, 69}, {32, 2}}}));
+    }
+
+    TEST_METHOD(compound_addition_of_view_dimension_mismatch_throws)
+    {
+        auto matrix = Matrix<int>{{{1, 2}, {3, 4}}};
+
+        const auto view = MatrixView<int>{matrix};
+
+        REQUIRE_THROW(std::logic_error, (view += Matrix<int>{{10, 20}}));
+    }
+
+    TEST_METHOD(compound_addition_of_scalar)
+    {
+        auto matrix = Matrix<int>{{{1, 2}, {3, 4}}};
+
+        matrix += 10;
+
+        REQUIRE(matrix == Matrix<int>{{{11, 12}, {13, 14}}});
+
+        const auto row = Slicer<1, 0, 1, 2>::slice(matrix);
+
+        row += 100;
+
+        REQUIRE(matrix == Matrix<int>{{{11, 12}, {113, 114}}});
+    }
+};

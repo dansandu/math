@@ -20,9 +20,10 @@ concept CompoundAssignable = requires(M& matrix, const U scalar) { matrix += sca
 
 }
 
-TEST_CASE("matrix.scalar_promotion")
+TEST_CLASS(MatrixScalarPromotionTest)
 {
-    SECTION("integral matrix is promoted by floating point scalar")
+public:
+    TEST_METHOD(integral_matrix_is_promoted_by_floating_point_scalar)
     {
         const auto matrix = Matrix<int>{{{1, 2}, {3, 4}}};
 
@@ -45,7 +46,7 @@ TEST_CASE("matrix.scalar_promotion")
         REQUIRE(0.5 - matrix == Tolerance(Matrix<double>{{{-0.5, -1.5}, {-2.5, -3.5}}}));
     }
 
-    SECTION("promotion preserves static dimensions")
+    TEST_METHOD(promotion_preserves_static_dimensions)
     {
         const auto matrix = Matrix<int, 1, 3>{{1, 2, 3}};
 
@@ -54,7 +55,7 @@ TEST_CASE("matrix.scalar_promotion")
         REQUIRE(matrix * 0.5 == Tolerance(Matrix<double, 1, 3>{{0.5, 1.0, 1.5}}));
     }
 
-    SECTION("views are promoted to containers")
+    TEST_METHOD(views_are_promoted_to_containers)
     {
         auto matrix = Matrix<int, 1, 3>{{1, 2, 3}};
 
@@ -65,7 +66,7 @@ TEST_CASE("matrix.scalar_promotion")
         REQUIRE(ConstantMatrixView<int>{matrix} * 0.5 == Tolerance(expected));
     }
 
-    SECTION("integral matrix with integral scalar is not promoted")
+    TEST_METHOD(integral_matrix_with_integral_scalar_is_not_promoted)
     {
         const auto matrix = Matrix<int>{{{1, 2}, {3, 4}}};
 
@@ -74,7 +75,7 @@ TEST_CASE("matrix.scalar_promotion")
         REQUIRE(matrix / 2 == Matrix<int>{{{0, 1}, {1, 2}}});
     }
 
-    SECTION("floating point matrix keeps its element type")
+    TEST_METHOD(floating_point_matrix_keeps_its_element_type)
     {
         const auto matrix = Matrix<float>{{{1.0f, 2.0f}, {3.0f, 4.0f}}};
 
@@ -91,12 +92,12 @@ TEST_CASE("matrix.scalar_promotion")
         REQUIRE(!(matrix == Tolerance(expected)));
     }
 
-    SECTION("normalized integral vector is promoted")
+    TEST_METHOD(normalized_integral_vector_is_promoted)
     {
         REQUIRE(normalized(Matrix<int, 1, 2>{{3, 4}}) == Tolerance(Matrix<double, 1, 2>{{0.6, 0.8}}));
     }
 
-    SECTION("compound operators reject scalars that require promotion")
+    TEST_METHOD(compound_operators_reject_scalars_that_require_promotion)
     {
         static_assert(!CompoundAssignable<Matrix<int>, double>);
 
@@ -111,7 +112,7 @@ TEST_CASE("matrix.scalar_promotion")
         REQUIRE(matrix == Tolerance(Matrix<float>{{3.0f, 5.0f}}));
     }
 
-    SECTION("compound operators accept an element of the matrix")
+    TEST_METHOD(compound_operators_accept_an_element_of_the_matrix)
     {
         auto matrix = Matrix<int>{{2, 4, 6}};
 
@@ -119,4 +120,4 @@ TEST_CASE("matrix.scalar_promotion")
 
         REQUIRE(matrix == Matrix<int>{{1, 2, 3}});
     }
-}
+};
