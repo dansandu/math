@@ -90,16 +90,16 @@ public:
     }
 
     MatrixImplementation(size_type viewRowCount, size_type viewColumnCount, size_type sourceRowCount,
-                         size_type sourceColumnCount, T* viewBegin, int* const referenceCount)
+                         size_type sourceColumnCount, T* viewBegin, ReferenceTracker* const referenceTracker)
         requires(isView(S))
-        : dataStorage_{viewRowCount, viewColumnCount, sourceRowCount, sourceColumnCount, viewBegin, referenceCount}
+        : dataStorage_{viewRowCount, viewColumnCount, sourceRowCount, sourceColumnCount, viewBegin, referenceTracker}
     {
     }
 
     MatrixImplementation(size_type viewRowCount, size_type viewColumnCount, size_type sourceRowCount,
-                         size_type sourceColumnCount, const T* viewBegin, int* const referenceCount)
+                         size_type sourceColumnCount, const T* viewBegin, ReferenceTracker* const referenceTracker)
         requires(isConstantView(S))
-        : dataStorage_{viewRowCount, viewColumnCount, sourceRowCount, sourceColumnCount, viewBegin, referenceCount}
+        : dataStorage_{viewRowCount, viewColumnCount, sourceRowCount, sourceColumnCount, viewBegin, referenceTracker}
     {
     }
 
@@ -115,7 +115,7 @@ public:
                  isDifferentInstantiation(M, N, S, MM, NN, SS))
     MatrixImplementation(MatrixImplementation<T, MM, NN, SS>& other)
         : dataStorage_{other.rowCount(),          other.columnCount(), other.sourceRowCount(),
-                       other.sourceColumnCount(), other.data(),        other.referenceCount()}
+                       other.sourceColumnCount(), other.data(),        other.referenceTracker()}
     {
     }
 
@@ -124,7 +124,7 @@ public:
                  isDifferentInstantiation(M, N, S, MM, NN, SS))
     MatrixImplementation(const MatrixImplementation<T, MM, NN, SS>& other)
         : dataStorage_{other.rowCount(),          other.columnCount(), other.sourceRowCount(),
-                       other.sourceColumnCount(), other.data(),        other.referenceCount()}
+                       other.sourceColumnCount(), other.data(),        other.referenceTracker()}
     {
     }
 
@@ -626,9 +626,9 @@ public:
         return dataStorage_.data();
     }
 
-    auto referenceCount() const
+    auto referenceTracker() const
     {
-        return dataStorage_.referenceCount();
+        return dataStorage_.referenceTracker();
     }
 
     void toStream(std::ostream& stream) const

@@ -2,6 +2,7 @@
 
 #include "dansandu/math/internal/matrix/constant_matrix_view_iterator.hpp"
 #include "dansandu/math/internal/matrix/dimensionality_storage.hpp"
+#include "dansandu/math/internal/matrix/reference_tracker.hpp"
 
 namespace dansandu::math::matrix
 {
@@ -14,14 +15,15 @@ public:
     using const_iterator = ConstantMatrixViewIterator<T>;
 
     DataStorage(size_type viewRowCount, size_type viewColumnCount, size_type sourceRowCount,
-                size_type sourceColumnCount, const T* viewBegin, int* const referenceCount)
+                size_type sourceColumnCount, const T* viewBegin, ReferenceTracker* const referenceTracker)
         : DimensionalityStorage<T, M, N>{viewRowCount, viewColumnCount},
           viewBegin_{viewBegin},
           sourceRowCount_{sourceRowCount},
           sourceColumnCount_{sourceColumnCount},
-          referenceCount_{referenceCount}
+          referenceTracker_{referenceTracker},
+          generation_{referenceTracker->generation}
     {
-        ++*referenceCount_;
+        ++referenceTracker_->referenceCount;
     }
 
     DataStorage(const DataStorage& other)
@@ -29,9 +31,10 @@ public:
           viewBegin_{other.viewBegin_},
           sourceRowCount_{other.sourceRowCount_},
           sourceColumnCount_{other.sourceColumnCount_},
-          referenceCount_{other.referenceCount_}
+          referenceTracker_{other.referenceTracker_},
+          generation_{other.generation_}
     {
-        ++*referenceCount_;
+        ++referenceTracker_->referenceCount;
     }
 
     DataStorage(DataStorage&& other) noexcept
@@ -39,55 +42,60 @@ public:
           viewBegin_{other.viewBegin_},
           sourceRowCount_{other.sourceRowCount_},
           sourceColumnCount_{other.sourceColumnCount_},
-          referenceCount_{other.referenceCount_}
+          referenceTracker_{other.referenceTracker_},
+          generation_{other.generation_}
     {
-        ++*referenceCount_;
+        ++referenceTracker_->referenceCount;
     }
 
     ~DataStorage() noexcept
     {
-        --*referenceCount_;
+        --referenceTracker_->referenceCount;
     }
 
     DataStorage& operator=(const DataStorage& other)
     {
-        --*referenceCount_;
+        --referenceTracker_->referenceCount;
 
         DimensionalityStorage<T, M, N>::operator=(other);
 
         viewBegin_ = other.viewBegin_;
         sourceRowCount_ = other.sourceRowCount_;
         sourceColumnCount_ = other.sourceColumnCount_;
-        referenceCount_ = other.referenceCount_;
+        referenceTracker_ = other.referenceTracker_;
+        generation_ = other.generation_;
 
-        ++*referenceCount_;
+        ++referenceTracker_->referenceCount;
 
         return *this;
     }
 
     DataStorage& operator=(DataStorage&& other) noexcept
     {
-        --*referenceCount_;
+        --referenceTracker_->referenceCount;
 
         DimensionalityStorage<T, M, N>::operator=(other);
 
         viewBegin_ = other.viewBegin_;
         sourceRowCount_ = other.sourceRowCount_;
         sourceColumnCount_ = other.sourceColumnCount_;
-        referenceCount_ = other.referenceCount_;
+        referenceTracker_ = other.referenceTracker_;
+        generation_ = other.generation_;
 
-        ++*referenceCount_;
+        ++referenceTracker_->referenceCount;
 
         return *this;
     }
 
     const auto& unsafeSubscript(size_type row, size_type column) const
     {
+        checkViewIsValid(referenceTracker_, generation_);
         return viewBegin_[getIndex(row, column)];
     }
 
     const auto& unsafeSubscript(size_type coordinate) const
     {
+        checkViewIsValid(referenceTracker_, generation_);
         return viewBegin_[getIndex(coordinate)];
     }
 
@@ -113,11 +121,13 @@ public:
 
     auto begin() const
     {
+        checkViewIsValid(referenceTracker_, generation_);
         return ConstantMatrixViewIterator<T>{viewBegin_, columnCount(), sourceColumnCount_};
     }
 
     auto end() const
     {
+        checkViewIsValid(referenceTracker_, generation_);
         return ConstantMatrixViewIterator<T>{viewBegin_, columnCount(), sourceColumnCount_} +
                rowCount() * columnCount();
     }
@@ -134,12 +144,13 @@ public:
 
     auto data() const
     {
+        checkViewIsValid(referenceTracker_, generation_);
         return viewBegin_;
     }
 
-    auto referenceCount() const
+    auto referenceTracker() const
     {
-        return referenceCount_;
+        return referenceTracker_;
     }
 
 private:
@@ -163,7 +174,8 @@ private:
     const T* viewBegin_;
     size_type sourceRowCount_;
     size_type sourceColumnCount_;
-    int* referenceCount_;
+    ReferenceTracker* referenceTracker_;
+    std::size_t generation_;
 };
 
 }
