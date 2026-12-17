@@ -3,6 +3,7 @@
 
 using dansandu::math::matrix::dynamic;
 using dansandu::math::matrix::Matrix;
+using dansandu::radiance::Tolerance;
 
 TEST_CASE("matrix.order")
 {
@@ -57,6 +58,25 @@ TEST_CASE("matrix.order")
         REQUIRE(a < b);
 
         REQUIRE(b > a);
+
+        REQUIRE(!(b < a));
+
+        REQUIRE(!(a > b));
+
+        REQUIRE(!(a < a));
+
+        REQUIRE(!(a > a));
+    }
+
+    SECTION("strict order requires all elements to be ordered")
+    {
+        const auto a = Matrix<int>{{1, 2, 3}};
+
+        const auto b = Matrix<int>{{1, 6, 7}};
+
+        REQUIRE(!(a < b));
+
+        REQUIRE(!(b > a));
     }
 
     SECTION("non-strict order")
@@ -67,6 +87,38 @@ TEST_CASE("matrix.order")
 
         REQUIRE(a <= b);
 
+        REQUIRE(!(b <= a));
+
         REQUIRE(b >= a);
+
+        REQUIRE(!(a >= b));
+
+        REQUIRE(a <= a);
+
+        REQUIRE(a >= a);
+    }
+
+    SECTION("non-strict order requires all elements to be ordered")
+    {
+        const auto a = Matrix<int>{{1, 2, 3}};
+
+        const auto b = Matrix<int>{{0, 0, 5}};
+
+        REQUIRE(!(a <= b));
+
+        REQUIRE(!(a >= b));
+
+        REQUIRE(!(b <= a));
+
+        REQUIRE(!(b >= a));
+    }
+
+    SECTION("tolerance requires all elements to be close")
+    {
+        const auto matrix = Matrix<double>{{{1.0, 2.0}, {3.0, 4.0}}};
+
+        REQUIRE(matrix == Tolerance(Matrix<double>{{{1.0, 2.0}, {3.0, 4.0000001}}}));
+
+        REQUIRE(!(matrix == Tolerance(Matrix<double>{{{1.0, 2.0}, {3.0, 4.1}}})));
     }
 }

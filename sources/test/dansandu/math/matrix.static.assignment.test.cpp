@@ -2,6 +2,7 @@
 #include "dansandu/radiance/radiance.hpp"
 
 #include <type_traits>
+#include <utility>
 
 using dansandu::math::matrix::ConstantMatrixView;
 using dansandu::math::matrix::Matrix;
@@ -24,6 +25,21 @@ TEST_CASE("matrix.static.assignment")
         REQUIRE(assignee.columnCount() == 3);
 
         REQUIRE(assignee == assigned);
+    }
+
+    SECTION("move heap container")
+    {
+        REQUIRE(std::is_nothrow_move_assignable_v<Matrix<int, 3, 4>>);
+
+        auto assigned = Matrix<int, 3, 4>{{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}};
+
+        auto assignee = Matrix<int, 3, 4>{};
+
+        assignee = std::move(assigned);
+
+        REQUIRE(assignee == Matrix<int, 3, 4>{{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}});
+
+        REQUIRE(assigned == Matrix<int, 3, 4>{});
     }
 
     SECTION("constant view")

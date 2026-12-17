@@ -184,6 +184,24 @@ TEST_CASE("matrix.dynamic.construction")
         }
     }
 
+    SECTION("move container with static columns empties the source")
+    {
+        auto original = Matrix<int, dynamic, 3>{{{1, 2, 3}, {4, 5, 6}}};
+
+        const auto matrix = Matrix<int, dynamic, 3>{std::move(original)};
+
+        REQUIRE(original.rowCount() == 0);
+
+        REQUIRE(original.columnCount() == 3);
+
+        const auto expectedMatrix = std::vector<int>{{1, 2, 3, 4, 5, 6}};
+        const auto expectedOriginal = std::vector<int>{};
+
+        REQUIRE(std::vector<int>{matrix.cbegin(), matrix.cend()} == expectedMatrix);
+
+        REQUIRE(std::vector<int>{original.cbegin(), original.cend()} == expectedOriginal);
+    }
+
     SECTION("move")
     {
         auto original = Matrix<int>{{{1, 2, 3}, {4, 5, 6}}};

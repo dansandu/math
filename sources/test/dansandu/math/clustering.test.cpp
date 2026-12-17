@@ -42,7 +42,7 @@ TEST_CASE("clustering")
 
         REQUIRE(expectedLabels == labels);
 
-        const auto expectedCentroids = Matrix<double>{{{7.71429, -1.78571}, {-7.00, -7.50}, {-5.80, 4.00}}};
+        const auto expectedCentroids = Matrix<double>{{{54.0 / 7.0, -12.5 / 7.0}, {-7.0, -7.5}, {-5.8, 4.0}}};
 
         REQUIRE(centroids == Tolerance(expectedCentroids));
     }

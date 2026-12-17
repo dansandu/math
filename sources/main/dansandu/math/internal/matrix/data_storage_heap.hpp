@@ -123,8 +123,7 @@ public:
     // owns the data.
     DataStorage(DataStorage&& other) noexcept : DimensionalityStorage<T, M, N>{other}, data_{std::move(other.data_)}
     {
-        other.DimensionalityStorage<T, M, N>::setRowCount(0);
-        other.DimensionalityStorage<T, M, N>::setColumnCount(0);
+        other.resetToDefault();
 
         ++other.referenceTracker_.generation;
     }
@@ -158,10 +157,9 @@ public:
         {
             DimensionalityStorage<T, M, N>::operator=(other);
 
-            other.DimensionalityStorage<T, M, N>::setRowCount(0);
-            other.DimensionalityStorage<T, M, N>::setColumnCount(0);
-
             data_ = std::move(other.data_);
+
+            other.resetToDefault();
 
             ++referenceTracker_.generation;
             ++other.referenceTracker_.generation;
@@ -256,6 +254,23 @@ public:
     }
 
 private:
+    // Leaves a moved-from matrix in the default constructed state. A fully static matrix cannot change its dimensions,
+    // so its data is replaced with zeros to keep the data size consistent with the dimensions.
+    void resetToDefault() noexcept
+    {
+        DimensionalityStorage<T, M, N>::setRowCount(0);
+        DimensionalityStorage<T, M, N>::setColumnCount(0);
+
+        if constexpr (M != dynamic && N != dynamic)
+        {
+            data_ = std::vector<T>(M * N, 0);
+        }
+        else
+        {
+            data_.clear();
+        }
+    }
+
     auto getIndex(size_type row, size_type column) const
     {
         return row * columnCount() + column;

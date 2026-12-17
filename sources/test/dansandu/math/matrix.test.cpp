@@ -275,6 +275,19 @@ TEST_CASE("matrix")
 
                 REQUIRE_THROW(std::logic_error, crossProduct(b, c));
             }
+
+            SECTION("equal length other than three")
+            {
+                auto a = Matrix<int>{{1, 2}};
+                auto b = Matrix<int>{{3, 4}};
+
+                REQUIRE_THROW(std::logic_error, crossProduct(a, b));
+
+                auto c = Matrix<int, 1, dynamic>{{1, 2, 3, 4}};
+                auto d = Matrix<int, dynamic, 1>{{5, 6, 7, 8}};
+
+                REQUIRE_THROW(std::logic_error, crossProduct(c, d));
+            }
         }
     }
 
