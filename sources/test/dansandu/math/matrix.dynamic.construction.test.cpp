@@ -229,6 +229,21 @@ public:
         REQUIRE(getElements(original) == std::vector<int>{});
     }
 
+    TEST_METHOD(move_container_with_static_columns_empties_the_source)
+    {
+        auto original = Matrix<int, dynamic, 3>{{{1, 2, 3}, {4, 5, 6}}};
+
+        const auto matrix = Matrix<int, dynamic, 3>{std::move(original)};
+
+        REQUIRE(getElements(matrix) == std::vector<int>{{1, 2, 3, 4, 5, 6}});
+
+        REQUIRE(original.rowCount() == 0);
+
+        REQUIRE(original.columnCount() == 3);
+
+        REQUIRE(getElements(original) == std::vector<int>{});
+    }
+
     TEST_METHOD(move_view_to_container)
     {
         auto view = Slicer<0, 0>::slice(original_, 2, 1);

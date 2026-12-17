@@ -222,6 +222,25 @@ public:
         REQUIRE(getElements(matrix) == std::vector<int>{{1, 2, 3, 4, 5, 6}});
     }
 
+    TEST_METHOD(move_heap_container_leaves_the_source_filled_with_zeros)
+    {
+        REQUIRE(std::is_nothrow_move_constructible_v<Matrix<int, 3, 4>>);
+
+        auto original = Matrix<int, 3, 4>{{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}};
+
+        const auto matrix = Matrix<int, 3, 4>{std::move(original)};
+
+        REQUIRE(getElements(matrix) == std::vector<int>{{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}});
+
+        REQUIRE(original.rowCount() == 3);
+
+        REQUIRE(original.columnCount() == 4);
+
+        REQUIRE(getElements(original) == std::vector<int>(12, 0));
+
+        REQUIRE(original(2, 3) == 0);
+    }
+
     TEST_METHOD(move_view_to_container)
     {
         auto view = Slicer<1, 0, 1, 2>::slice(original_);
