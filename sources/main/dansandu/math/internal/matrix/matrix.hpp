@@ -211,59 +211,75 @@ public:
         return *this;
     }
 
-    auto& operator+=(const T& scalar)
-        requires(isContainer(S))
+    template<typename U>
+        requires(isContainer(S) && CompoundMatrixScalar<T, U>)
+    auto& operator+=(const U& scalar)
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element + scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element + scalar; });
         return *this;
     }
 
-    auto& operator+=(const T& scalar) const
-        requires(isView(S))
+    template<typename U>
+        requires(isView(S) && CompoundMatrixScalar<T, U>)
+    auto& operator+=(const U& scalar) const
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element + scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element + scalar; });
         return *this;
     }
 
-    auto& operator-=(const T& scalar)
-        requires(isContainer(S))
+    template<typename U>
+        requires(isContainer(S) && CompoundMatrixScalar<T, U>)
+    auto& operator-=(const U& scalar)
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element - scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element - scalar; });
         return *this;
     }
 
-    auto& operator-=(const T& scalar) const
-        requires(isView(S))
+    template<typename U>
+        requires(isView(S) && CompoundMatrixScalar<T, U>)
+    auto& operator-=(const U& scalar) const
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element - scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element - scalar; });
         return *this;
     }
 
-    auto& operator*=(const T& scalar)
-        requires(isContainer(S))
+    template<typename U>
+        requires(isContainer(S) && CompoundMatrixScalar<T, U>)
+    auto& operator*=(const U& scalar)
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element * scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element * scalar; });
         return *this;
     }
 
-    auto& operator*=(const T& scalar) const
-        requires(isView(S))
+    template<typename U>
+        requires(isView(S) && CompoundMatrixScalar<T, U>)
+    auto& operator*=(const U& scalar) const
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element * scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element * scalar; });
         return *this;
     }
 
-    auto& operator/=(const T& scalar)
-        requires(isContainer(S))
+    template<typename U>
+        requires(isContainer(S) && CompoundMatrixScalar<T, U>)
+    auto& operator/=(const U& scalar)
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element / scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element / scalar; });
         return *this;
     }
 
-    auto& operator/=(const T& scalar) const
-        requires(isView(S))
+    template<typename U>
+        requires(isView(S) && CompoundMatrixScalar<T, U>)
+    auto& operator/=(const U& scalar) const
     {
-        std::transform(cbegin(), cend(), begin(), [&](const auto& element) { return element / scalar; });
+        std::transform(cbegin(), cend(), begin(),
+                       [scalar = static_cast<T>(scalar)](const auto& element) { return element / scalar; });
         return *this;
     }
 
@@ -772,46 +788,70 @@ auto operator*(const MatrixImplementation<T, M, N, S>& a, const MatrixImplementa
     return result;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator+(const MatrixImplementation<T, M, N, S>& matrix, const T& scalar)
+template<typename R, typename T, size_type M, size_type N, DataStorageStrategy S>
+auto promotedCopy(const MatrixImplementation<T, M, N, S>& matrix)
 {
-    auto result = Matrix<T, M, N>{matrix};
+    if constexpr (std::is_same_v<R, T>)
+    {
+        return Matrix<T, M, N>{matrix};
+    }
+    else
+    {
+        auto result = Matrix<R, M, N>{matrix.rowCount(), matrix.columnCount()};
+        std::transform(matrix.cbegin(), matrix.cend(), result.begin(),
+                       [](const auto& element) { return static_cast<R>(element); });
+        return result;
+    }
+}
+
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator+(const MatrixImplementation<T, M, N, S>& matrix, const U& scalar)
+{
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
     return result += scalar;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator+(const T& scalar, const MatrixImplementation<T, M, N, S>& matrix)
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator+(const U& scalar, const MatrixImplementation<T, M, N, S>& matrix)
 {
-    auto result = Matrix<T, M, N>{matrix};
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
     return result += scalar;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator-(const MatrixImplementation<T, M, N, S>& matrix, const T& scalar)
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator-(const MatrixImplementation<T, M, N, S>& matrix, const U& scalar)
 {
-    auto result = Matrix<T, M, N>{matrix};
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
     return result -= scalar;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator-(const T& scalar, const MatrixImplementation<T, M, N, S>& matrix)
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator-(const U& scalar, const MatrixImplementation<T, M, N, S>& matrix)
 {
-    auto result = Matrix<T, M, N>{matrix};
-    std::transform(result.cbegin(), result.cend(), result.begin(), [scalar](auto element) { return scalar - element; });
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
+    std::transform(result.cbegin(), result.cend(), result.begin(),
+                   [scalar = static_cast<PromotedElement<T, U>>(scalar)](const auto& element)
+                   { return scalar - element; });
     return result;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator*(const MatrixImplementation<T, M, N, S>& matrix, const T& scalar)
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator*(const MatrixImplementation<T, M, N, S>& matrix, const U& scalar)
 {
-    auto result = Matrix<T, M, N>{matrix};
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
     return result *= scalar;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator*(const T& scalar, const MatrixImplementation<T, M, N, S>& matrix)
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator*(const U& scalar, const MatrixImplementation<T, M, N, S>& matrix)
 {
-    auto result = Matrix<T, M, N>{matrix};
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
     return result *= scalar;
 }
 
@@ -833,10 +873,11 @@ auto operator-(const MatrixImplementation<T, M, N, S>& a, const MatrixImplementa
     return result -= b;
 }
 
-template<typename T, size_type M, size_type N, DataStorageStrategy S>
-auto operator/(const MatrixImplementation<T, M, N, S>& matrix, const T& scalar)
+template<typename T, size_type M, size_type N, DataStorageStrategy S, typename U>
+    requires(MatrixScalar<T, U>)
+auto operator/(const MatrixImplementation<T, M, N, S>& matrix, const U& scalar)
 {
-    auto result = Matrix<T, M, N>{matrix};
+    auto result = promotedCopy<PromotedElement<T, U>>(matrix);
     return result /= scalar;
 }
 
