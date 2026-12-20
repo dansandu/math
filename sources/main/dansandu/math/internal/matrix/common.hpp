@@ -1,5 +1,7 @@
 #pragma once
 
+#include <type_traits>
+
 namespace dansandu::math::matrix
 {
 
@@ -20,6 +22,19 @@ class DataStorage;
 
 template<typename T, size_type M, size_type N, DataStorageStrategy S>
 class MatrixImplementation;
+
+template<typename T, typename U>
+concept MatrixScalar = std::is_arithmetic_v<U> || std::is_same_v<T, U>;
+
+// Combining a matrix with a scalar keeps the element type of the matrix, so that the likes of Matrix<float> * 2.0
+// remain a Matrix<float>. The exception is an integral matrix combined with a floating point scalar, which is promoted
+// to the type of the scalar, because converting the scalar to an integer would discard its fractional part.
+template<typename T, typename U>
+using PromotedElement = std::conditional_t<std::is_integral_v<T> && std::is_floating_point_v<U>, U, T>;
+
+// Compound operators modify the matrix in place, so they cannot promote its elements.
+template<typename T, typename U>
+concept CompoundMatrixScalar = MatrixScalar<T, U> && std::is_same_v<PromotedElement<T, U>, T>;
 
 template<typename T, size_type M, size_type N, DataStorageStrategy S, size_type MM, size_type NN,
          DataStorageStrategy SS>
